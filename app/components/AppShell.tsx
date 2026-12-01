@@ -23,6 +23,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isPartnerPortalPath } from "../../utils/partner";
 import { isShortlistPortalPath } from "../../utils/shortlist-path";
+import { isFilesPortalPath } from "../../utils/shared-folder-links";
 
 export default function AppShell({
   sidebar,
@@ -80,6 +81,8 @@ export default function AppShell({
     isPartnerPortalPath(pathname) ||
     // Client property shortlist — opened by a client, never a CRM user.
     isShortlistPortalPath(pathname) ||
+    // Shared Folder share link — opened by an external recipient.
+    isFilesPortalPath(pathname) ||
     // Phone view — staff-only (still behind Cloudflare Access), but it brings
     // its own header and bottom tab bar, so the sidebar chrome would double up.
     pathname === "/m" || pathname?.startsWith("/m/");

@@ -12,6 +12,7 @@
 import { usePathname } from "next/navigation";
 import { isPartnerPortalPath } from "../../utils/partner";
 import { isShortlistPortalPath } from "../../utils/shortlist-path";
+import { isFilesPortalPath } from "../../utils/shared-folder-links";
 
 export default function PublicRouteGate({
   children,
@@ -31,5 +32,7 @@ export default function PublicRouteGate({
   if (isPartnerPortalPath(pathname)) return null;
   // Client property shortlist, same reason. "/shortlists" is not a match.
   if (isShortlistPortalPath(pathname)) return null;
+  // Shared Folder share link, opened by an external recipient. "/files" only.
+  if (isFilesPortalPath(pathname)) return null;
   return <>{children}</>;
 }
