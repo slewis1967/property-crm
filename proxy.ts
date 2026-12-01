@@ -10,6 +10,7 @@ import {
 } from "./utils/springboard-book-host";
 import { MARKETING_HOME, marketingMayAccess, roleForEmail, type CrmRole } from "./utils/roles";
 import { isExternalApiRoute } from "./utils/external-api";
+import { isPublicFilesRoute } from "./utils/shared-folder-links";
 
 /**
  * Role gate (see utils/roles.ts). Runs after identity is established. Returns
@@ -336,6 +337,20 @@ export function isPublicShortlistRoute(pathname: string): boolean {
   return false;
 }
 
+// Public Shared Folder share links. A staff member shares one file or folder
+// with someone OUTSIDE the org; the recipient opens /files/<token> with no CRM
+// account. Same model as the document portal and shortlists: the 256-bit token
+// in the path is the credential, only its SHA-256 is stored, links expire and
+// can be revoked, and every handler re-resolves the token and re-checks that
+// the requested item sits inside the shared subtree. Read-only by construction:
+// the only handlers under /api/files/* are GETs. Must mirror the CF Access
+// bypass app (crm.nextkey.com.au/files/* + /api/files/*) EXACTLY.
+//
+// Defined in utils/shared-folder-links.ts so the tests and AppShell share it.
+// The staff side lives at /shared-folder and /api/shared-folder/* — neither can
+// match, and the trailing-slash discipline keeps "/filesX" out too.
+export { isPublicFilesRoute };
+
 // External-cron trigger route. Netlify's scheduled functions stopped executing,
 // so the Fly nexus-api supercronic fleet drives the sweeps over HTTP instead — a
 // machine caller with no Cloudflare Access identity. Exempt from the CF Access
@@ -535,6 +550,7 @@ export async function proxy(req: NextRequest) {
     isPublicIntroducerRoute(pathname) ||
     isPublicPartnerRoute(pathname) ||
     isPublicShortlistRoute(pathname) ||
+    isPublicFilesRoute(pathname) ||
     isCronRoute(pathname) ||
     isBackgroundFunctionRoute(pathname);
 

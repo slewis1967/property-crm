@@ -24,6 +24,7 @@ import {
   type SharedFolderItem,
   type TreeNode,
 } from "../../utils/shared-folder";
+import ShareDialog from "./ShareDialog";
 
 type ListResponse = {
   ok: boolean;
@@ -74,6 +75,7 @@ export default function SharedFolderClient({ initialParent }: { initialParent: s
   const [busyId, setBusyId] = useState<string | null>(null);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
+  const [sharing, setSharing] = useState<SharedFolderItem | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -382,7 +384,7 @@ export default function SharedFolderClient({ initialParent }: { initialParent: s
         </div>
         <p className="text-gray-500 text-sm mt-1">
           Shared with everyone in the organisation. Anyone who can sign in to the CRM can view,
-          upload and edit here.
+          upload and edit here. To give someone outside NextKey access, use Share on a file or folder.
         </p>
       </div>
 
@@ -703,6 +705,14 @@ export default function SharedFolderClient({ initialParent }: { initialParent: s
                             )}
                             <button
                               type="button"
+                              onClick={() => setSharing(item)}
+                              title="Send a link to someone outside the organisation"
+                              className="text-sm text-gray-600 hover:underline"
+                            >
+                              Share
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 setRenamingId(item.id);
                                 setRenameValue(item.name);
@@ -767,9 +777,12 @@ export default function SharedFolderClient({ initialParent }: { initialParent: s
       {!trash && (
         <p className="mt-3 text-xs text-gray-400">
           Deleted items go to the Trash and can be restored by anyone in the organisation. Files up
-          to {MAX_LABEL}.
+          to {MAX_LABEL}. Use <strong>Share</strong> on a file or folder to send a read-only link to
+          someone outside the organisation.
         </p>
       )}
+
+      {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} />}
     </div>
   );
 }
