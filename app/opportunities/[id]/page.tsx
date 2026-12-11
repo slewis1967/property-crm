@@ -16,6 +16,7 @@ import {
 } from "../../../utils/yla-documents";
 import { DOCUMENT_REQUESTS_TABLE } from "../../../utils/document-requests-db";
 import { log, errInfo } from "@/utils/logger";
+import { fetchElvisEmails } from "../../../utils/elvis-emails";
 
 export const dynamic = "force-dynamic";
 
@@ -370,7 +371,7 @@ export default async function OpportunityDetailPage({
     lead.primary_contact_id = await resolveContactIdByEmail(lead.email);
   }
 
-  const [{ ghlContactId, archive }, documents, supportingDocuments, uploadTargets, incomeCheck, emailActivity, liveTasks] = await Promise.all([
+  const [{ ghlContactId, archive }, documents, supportingDocuments, uploadTargets, incomeCheck, emailActivity, liveTasks, elvisEmails] = await Promise.all([
     resolveGhlArchiveForLead(lead.email),
     fetchOpportunityDocuments(lead.primary_contact_id, id),
     fetchSupportingDocuments(id),
@@ -378,6 +379,7 @@ export default async function OpportunityDetailPage({
     fetchIncomeCheck(id),
     fetchEmailEvents(lead.email ?? "").then(summariseEmailEvents),
     fetchLiveTasks(lead.primary_contact_id),
+    fetchElvisEmails(id, lead.email ?? null),
   ]);
 
   return (
@@ -390,6 +392,7 @@ export default async function OpportunityDetailPage({
       uploadTargets={uploadTargets}
       incomeCheck={incomeCheck}
       emailActivity={emailActivity}
+      elvisEmails={elvisEmails}
       liveTasks={liveTasks}
       opportunityId={id}
     />

@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { sendBrevoEmail } from "./brevo";
 
+// sendBrevoEmail stores a copy of each send in email_log (see
+// brevo-elvis-log.test.ts). Stub the client so that write never reaches the
+// mocked fetch below, which these tests use to capture the Brevo request.
+vi.mock("./supabase", () => ({
+  supabase: { from: () => ({ insert: async () => ({ error: null }) }) },
+}));
+
 /**
  * These cover the send-failure signalling the signing routes depend on:
  *  - a non-2xx Brevo response is reported as { ok:false } (not a fake success),

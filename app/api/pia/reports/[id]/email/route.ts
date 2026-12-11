@@ -51,6 +51,7 @@ export async function POST(
       : renderEmailHtml(report, body.message, sig.html);
 
   const result = await sendBrevoEmail({
+    elvisLog: false, // this route writes its own email_log row
     to: [{ email: to }],
     subject,
     html,

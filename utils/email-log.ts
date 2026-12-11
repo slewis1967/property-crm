@@ -18,6 +18,7 @@
  * unit-testable without a live Brevo send or a Supabase client.
  */
 import type { BrevoSendResult } from "./brevo";
+import { redactBearerLinks } from "./redact-links";
 
 export type OutboundLogInput = {
   to: string;
@@ -74,5 +75,59 @@ export function outboundEmailLogRow(
     thread_id: input.threadId ?? null,
     in_reply_to: input.inReplyTo ?? null,
     sent_at: result.ok ? new Date().toISOString() : null,
+  };
+}
+
+/** email_log.sent_by for mail the system sent on its own (no person pressed
+ * Send). The opportunity page's "Emails from Elvis" section filters on it. */
+export const ELVIS_SENT_BY = "elvis";
+
+export type ElvisLogInput = {
+  to: string;
+  toName?: string | null;
+  subject: string;
+  html: string;
+  fromEmail: string;
+  fromName: string;
+  messageId: string;
+  /** What sent it, e.g. "meeting-invite"; becomes the second tag. */
+  agent: string;
+  opportunityId?: string | null;
+  contactId?: string | null;
+};
+
+/**
+ * The email_log row for one automated email. Same shape as the NEXUS
+ * crm_email_log.py rows, so both systems' sends show in one place.
+ *
+ * owner_user_email stays null on purpose: these are not anyone's personal
+ * mail, and stamping a mailbox would fill that person's CRM inbox with
+ * every reminder and invite the system sends.
+ *
+ * The body is stored with private-link tokens removed (redact-links.ts):
+ * signing, portal, shortlist and file links are bearer links, and the copy
+ * is readable by staff. What the recipient got is unchanged.
+ */
+export function elvisEmailLogRow(input: ElvisLogInput): Record<string, unknown> {
+  const mid = input.messageId && input.messageId.includes("@") ? input.messageId : null;
+  const now = new Date().toISOString();
+  return {
+    direction: "outbound",
+    to_email: input.to.trim().toLowerCase(),
+    to_name: input.toName ?? null,
+    from_email: input.fromEmail,
+    from_name: input.fromName,
+    subject: input.subject || "(no subject)",
+    body_html: redactBearerLinks(input.html),
+    status: "sent",
+    brevo_message_id: mid,
+    message_id: mid,
+    sent_by: ELVIS_SENT_BY,
+    owner_user_email: null,
+    is_read: true,
+    tags: [ELVIS_SENT_BY, input.agent],
+    opportunity_id: input.opportunityId ?? null,
+    contact_id: input.contactId ?? null,
+    sent_at: now,
   };
 }

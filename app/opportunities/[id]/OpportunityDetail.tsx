@@ -20,6 +20,8 @@ import OpportunityDocuments, { type OpportunityDoc } from "./OpportunityDocument
 import OpportunitySupportingDocuments, { type SupportingDoc, type UploadTarget } from "./OpportunitySupportingDocuments";
 import OpportunityIncomeCheck, { type IncomeCheckState } from "./OpportunityIncomeCheck";
 import OpportunityEmailActivity from "./OpportunityEmailActivity";
+import OpportunityElvisEmails from "./OpportunityElvisEmails";
+import type { ElvisEmail } from "../../../utils/elvis-emails";
 import type { EmailMessage } from "../../../utils/email-events";
 import OpportunityTasks, { type LiveTask } from "./OpportunityTasks";
 import { useOpportunityDocs } from "./useOpportunityDocs";
@@ -119,6 +121,7 @@ export default function OpportunityDetail({
   uploadTargets = [],
   incomeCheck,
   emailActivity = [],
+  elvisEmails = [],
   liveTasks = [],
   opportunityId,
 }: {
@@ -130,6 +133,7 @@ export default function OpportunityDetail({
   uploadTargets?: UploadTarget[];
   incomeCheck?: IncomeCheckState;
   emailActivity?: EmailMessage[];
+  elvisEmails?: ElvisEmail[];
   liveTasks?: LiveTask[];
   opportunityId: string;
 }) {
@@ -835,6 +839,9 @@ export default function OpportunityDetail({
           {incomeCheck && <OpportunityIncomeCheck state={incomeCheck} />}
 
           <OpportunityEmailActivity messages={emailActivity} />
+
+          {/* What Elvis actually said to this lead — the words, not just delivery. */}
+          <OpportunityElvisEmails opportunityId={opportunityId} emails={elvisEmails} activity={emailActivity} />
 
           {/* Live tasks (the "Add task" TODOs) — also shown in the War Room */}
           <OpportunityTasks tasks={liveTasks} onAddTask={() => setShowAddTask(true)} />
