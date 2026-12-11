@@ -9,6 +9,7 @@
  */
 
 import { supabase } from "./supabase";
+import { elvisEmailLogRow } from "./email-log";
 
 const BREVO_BASE = "https://api.brevo.com/v3";
 
@@ -76,6 +77,16 @@ export type BrevoSendOptions = {
    * booking confirmations, broker/YLA submissions) where an unsubscribe from
    * marketing must NOT block the message. */
   commercial?: boolean;
+  /**
+   * Store a copy in email_log as an email from Elvis (sent_by 'elvis'), so it
+   * shows under "Emails from Elvis" on the opportunity page. On by default:
+   * every automated send (invites, signing requests, reminders, alerts) is
+   * kept. Pass `false` where the caller writes its own email_log row for a
+   * person's send (POST /api/emails, draft send, PIA email, voice send), or
+   * it would be stored twice. Pass an object to link the row to an
+   * opportunity or contact; `agent` defaults to the first tag.
+   */
+  elvisLog?: false | { agent?: string; opportunityId?: string | null; contactId?: string | null };
 };
 
 export async function sendBrevoEmail(opts: BrevoSendOptions): Promise<BrevoSendResult> {
@@ -153,7 +164,47 @@ export async function sendBrevoEmail(opts: BrevoSendOptions): Promise<BrevoSendR
     return { ok: false, error: `Brevo ${res.status}: ${body.slice(0, 300)}` };
   }
   const json = (await res.json().catch(() => ({}))) as { messageId?: string };
-  return { ok: true, messageId: json.messageId ?? "" };
+  const messageId = json.messageId ?? "";
+  if (opts.elvisLog !== false) {
+    await storeElvisCopy(opts, recipients, senderEmail, senderName, messageId);
+  }
+  return { ok: true, messageId };
+}
+
+/**
+ * Best effort: the email has already gone, so a failed insert is logged and
+ * swallowed. It must never turn a sent email into a reported failure, which
+ * would invite a retry that emails the person twice.
+ */
+async function storeElvisCopy(
+  opts: BrevoSendOptions,
+  recipients: { email: string; name?: string }[],
+  fromEmail: string,
+  fromName: string,
+  messageId: string,
+): Promise<void> {
+  const link = opts.elvisLog || {};
+  const agent = link.agent ?? opts.tags?.[0] ?? "crm-automated";
+  try {
+    const rows = recipients.map((r) =>
+      elvisEmailLogRow({
+        to: r.email,
+        toName: r.name ?? null,
+        subject: opts.subject,
+        html: opts.html,
+        fromEmail,
+        fromName,
+        messageId,
+        agent,
+        opportunityId: link.opportunityId ?? null,
+        contactId: link.contactId ?? null,
+      }),
+    );
+    const { error } = await supabase.from("email_log").insert(rows);
+    if (error) console.warn("[brevo] could not store Elvis email copy:", error.message);
+  } catch (e) {
+    console.warn("[brevo] could not store Elvis email copy:", e instanceof Error ? e.message : String(e));
+  }
 }
 
 function stripHtml(html: string): string {

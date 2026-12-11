@@ -540,6 +540,7 @@ async function sendEmail(args: { contact_id: string; subject: string; body: stri
   const sig = await defaultSignature(senderEmail ?? undefined);
   const html = `<p>${args.body.replace(/\n\n+/g, "</p><p>").replace(/\n/g, "<br>")}</p>${sig.html}`;
   const result = await sendBrevoEmail({
+    elvisLog: false, // this route writes its own email_log row
     to: [{ email: contact.email, name: contact.full_name || contact.name || undefined }],
     subject: args.subject,
     html,

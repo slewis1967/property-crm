@@ -197,6 +197,7 @@ export async function POST(req: Request) {
     replyHeaders["References"] = in_reply_to;
   }
   const result = await sendBrevoEmail({
+    elvisLog: false, // this route writes its own email_log row
     to: [{ email: to, name: to_name ?? undefined }],
     subject,
     html: finalHtml,
