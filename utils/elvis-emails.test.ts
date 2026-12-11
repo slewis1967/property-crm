@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { agentFromTags, agentLabel, deliveryFor, previewDocument, type ElvisEmail } from "./elvis-emails";
+import { agentFromTags, agentLabel, belongsToOpportunity, deliveryFor, previewDocument, type ElvisEmail } from "./elvis-emails";
 import type { EmailMessage } from "./email-events";
 import { elvisEmailLogRow } from "./email-log";
 
@@ -52,6 +52,18 @@ describe("deliveryFor", () => {
   });
 });
 
+describe("belongsToOpportunity", () => {
+  it("allows rows linked to the opportunity or sent to the lead", () => {
+    expect(belongsToOpportunity({ opportunity_id: "o1", to_email: "x@y.z" }, "o1", null)).toBe(true);
+    expect(belongsToOpportunity({ opportunity_id: null, to_email: "Lead@Y.z" }, "o1", " lead@y.z")).toBe(true);
+  });
+  it("refuses anything else", () => {
+    expect(belongsToOpportunity({ opportunity_id: "o2", to_email: "x@y.z" }, "o1", "lead@y.z")).toBe(false);
+    expect(belongsToOpportunity({ opportunity_id: null, to_email: "x@y.z" }, "o1", null)).toBe(false);
+    expect(belongsToOpportunity({ opportunity_id: null, to_email: "" }, "o1", "")).toBe(false);
+  });
+});
+
 describe("previewDocument", () => {
   it("makes links open in a new tab, not inside the preview", () => {
     expect(previewDocument("<p>x</p>")).toContain('<base target="_blank">');
@@ -76,6 +88,11 @@ describe("elvisEmailLogRow", () => {
       message_id: "<a@b>",
       tags: ["elvis", "meeting-invite"],
     });
+  });
+  it("stores the body with private-link tokens removed", () => {
+    const tok = "Zp4Qm8Rk2Ls9Tn3Vw7Xy1Bc5dE6fG7hI8jK9lM0nO";
+    const row = elvisEmailLogRow({ ...input, html: `<a href="https://crm.nextkey.com.au/sign/${tok}">Sign</a>` });
+    expect(row.body_html).not.toContain(tok);
   });
   it("stores no Message-ID when Brevo returned none", () => {
     expect(elvisEmailLogRow({ ...input, messageId: "" }).message_id).toBeNull();

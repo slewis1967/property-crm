@@ -71,6 +71,22 @@ export function deliveryFor(email: ElvisEmail, activity: EmailMessage[]): EmailM
   return best;
 }
 
+/**
+ * May this email be shown on this opportunity? It must be linked to it, or
+ * addressed to the lead. Stops the body route serving any Elvis email to
+ * anyone who has, or guesses, an email id.
+ */
+export function belongsToOpportunity(
+  row: { opportunity_id: string | null; to_email: string | null },
+  opportunityId: string,
+  leadEmail: string | null,
+): boolean {
+  if (row.opportunity_id && row.opportunity_id === opportunityId) return true;
+  const a = (row.to_email ?? "").trim().toLowerCase();
+  const b = (leadEmail ?? "").trim().toLowerCase();
+  return !!a && a.includes("@") && a === b;
+}
+
 /** A body for the sandboxed preview: links open in a new tab, never in the frame. */
 export function previewDocument(sanitizedHtml: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"></head><body>${sanitizedHtml}</body></html>`;

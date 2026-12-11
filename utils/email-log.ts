@@ -18,6 +18,7 @@
  * unit-testable without a live Brevo send or a Supabase client.
  */
 import type { BrevoSendResult } from "./brevo";
+import { redactBearerLinks } from "./redact-links";
 
 export type OutboundLogInput = {
   to: string;
@@ -102,6 +103,10 @@ export type ElvisLogInput = {
  * owner_user_email stays null on purpose: these are not anyone's personal
  * mail, and stamping a mailbox would fill that person's CRM inbox with
  * every reminder and invite the system sends.
+ *
+ * The body is stored with private-link tokens removed (redact-links.ts):
+ * signing, portal, shortlist and file links are bearer links, and the copy
+ * is readable by staff. What the recipient got is unchanged.
  */
 export function elvisEmailLogRow(input: ElvisLogInput): Record<string, unknown> {
   const mid = input.messageId && input.messageId.includes("@") ? input.messageId : null;
@@ -113,7 +118,7 @@ export function elvisEmailLogRow(input: ElvisLogInput): Record<string, unknown> 
     from_email: input.fromEmail,
     from_name: input.fromName,
     subject: input.subject || "(no subject)",
-    body_html: input.html,
+    body_html: redactBearerLinks(input.html),
     status: "sent",
     brevo_message_id: mid,
     message_id: mid,
