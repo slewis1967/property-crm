@@ -3,6 +3,7 @@ import { supabase } from "../utils/supabase";
 import WarRoomCalculators from "./components/WarRoomCalculators";
 import AIDashboardBrief from "./components/AIDashboardBrief";
 import WarRoomTasks, { type WarRoomTask } from "./components/WarRoomTasks";
+import GeoconReportPanel from "./components/GeoconReportPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -146,6 +147,8 @@ export default async function Home() {
       </div>
 
       <AIDashboardBrief />
+
+      <GeoconReportPanel />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
